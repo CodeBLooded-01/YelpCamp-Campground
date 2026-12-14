@@ -2,20 +2,23 @@
 
 **Discover campgrounds. Share experiences. Find your next outdoor escape.**
 
+![Node.js CI](https://github.com/CodeBLooded-01/YelpCamp-Campground/actions/workflows/ci.yml/badge.svg)
+
 YelpCamp is a full-stack campground discovery and review application built with Node.js, Express, MongoDB, and EJS. Visitors can explore campground listings, view locations on interactive maps, and read community reviews. Registered users can create listings, upload photos, and share reviews.
 
 > **Portfolio project:** This application is provided for learning and demonstration. Bring your own MongoDB, Mapbox, and Cloudinary credentials. It has not been security-audited for production use.
 
 ## Features
 
-- Browse campground cards and detailed campground pages.
+- Browse campground listings and individual detail pages.
 - Register, log in, and log out using Passport local authentication.
 - Create, edit, and delete campground listings with ownership checks.
-- Upload and manage campground photos using Multer and Cloudinary.
+- Upload campground photos through Multer and Cloudinary, with request-level upload limits.
 - Explore campground locations using Mapbox geocoding, individual maps, and clustered maps.
 - Add and delete campground reviews.
-- Validate submitted data with Joi and sanitize user-provided HTML.
-- Use MongoDB-backed sessions, Helmet security headers, flash messages, and MongoDB query sanitization.
+- Validate submitted data with Joi and reject HTML in user-provided text fields.
+- Store sessions in MongoDB and configure security headers with Helmet.
+- Handle missing campground/review records without unhandled async middleware errors.
 
 ## Technology
 
@@ -30,6 +33,7 @@ YelpCamp is a full-stack campground discovery and review application built with 
 | Image uploads | Cloudinary, Multer |
 | Validation | Joi, sanitize-html |
 | Security and sessions | Helmet, express-mongo-sanitize, express-session, connect-mongo |
+| Tests and CI | Node.js test runner, GitHub Actions |
 
 ## Project Structure
 
@@ -39,12 +43,17 @@ YelpCamp is a full-stack campground discovery and review application built with 
 - public/ — browser JavaScript and stylesheets
 - routes/ — Express route definitions
 - seeds/ — optional sample campground data generator
-- tests/ — validation tests
+- tests/ — request-schema and middleware tests
 - utils/ — async wrapper and custom error class
 - views/ — EJS pages, layouts, and reusable partials
+- docs/architecture.md — request flow and design notes
 - app.js — Express application entry point
 - middleware.js — authentication, ownership, and validation middleware
 - schemas.js — Joi request schemas
+
+## Architecture
+
+The high-level request flow, data boundaries, and external service integrations are documented in [docs/architecture.md](docs/architecture.md).
 
 ## Getting Started
 
@@ -59,20 +68,28 @@ YelpCamp is a full-stack campground discovery and review application built with 
 
 Clone the repository:
 
-    git clone https://github.com/CodeBLooded-01/YelpCamp-Campground.git
-    cd YelpCamp-Campground
+```bash
+git clone https://github.com/CodeBLooded-01/YelpCamp-Campground.git
+cd YelpCamp-Campground
+```
 
 Install dependencies:
 
-    npm ci
+```bash
+npm ci
+```
 
 Create your local environment file:
 
-    cp .env.example .env
+```bash
+cp .env.example .env
+```
 
 On Windows PowerShell:
 
-    Copy-Item .env.example .env
+```powershell
+Copy-Item .env.example .env
+```
 
 Update the values in .env with your own configuration:
 
@@ -92,47 +109,64 @@ Keep .env private. Never commit real credentials. Use a Mapbox public token with
 
 Make sure MongoDB is running, then start the app:
 
-    npm start
+```bash
+npm start
+```
 
-Open http://localhost:3000.
+Open [http://localhost:3000](http://localhost:3000).
 
 ## Optional Sample Data
 
 First register a user in the application and obtain that user's MongoDB _id. Set SEED_USER_ID in .env, then run:
 
-    npm run seed
+```bash
+npm run seed
+```
 
 The seed script refuses to add duplicate sample records when campground records already exist. To intentionally clear the campground collection before seeding, set CONFIRM_SEED_RESET=YES and pass the reset flag:
 
-    CONFIRM_SEED_RESET=YES npm run seed -- --reset
+```bash
+CONFIRM_SEED_RESET=YES npm run seed -- --reset
+```
 
 **Warning:** The reset option deletes all campground documents in the database selected by DB_URL. Never use it against a database containing data you need.
 
 The sample location list in seeds/cities.js is intentionally small and can be extended for your own demo.
 
-## Development Commands
+## Development and Tests
 
 | Command | Description |
 | --- | --- |
-| npm start | Start the Express application |
-| npm test | Run the automated validation tests |
-| npm run check | Run Node.js syntax checks |
-| npm run seed | Insert sample campground records into an empty campground collection |
+| `npm start` | Start the Express application |
+| `npm test` | Run automated tests with Node's built-in test runner |
+| `npm run check` | Run Node.js syntax checks |
+| `npm run seed` | Insert sample campground records into an empty campground collection |
 
-## Security Notes
+The test suite covers valid and invalid campground/review payloads, HTML rejection, ownership middleware behavior, deleted records, and error forwarding. GitHub Actions runs dependency installation, tests, and syntax checks on pushes and pull requests.
+
+## Engineering Notes
+
+- Database connection is completed before the HTTP server starts listening.
+- Campground edits geocode the updated location so the map coordinates stay in sync with the saved address.
+- Missing campground and review records are handled explicitly in authorization middleware.
+- Logout uses a POST route rather than a state-changing GET link.
+- Session cookies are HTTP-only, use SameSite=Lax, and are marked Secure in production.
+- Image uploads are limited to five files per request and five megabytes per file.
+
+## Security and Limitations
 
 - A session secret is required at startup; the application does not fall back to a hardcoded secret.
 - Do not commit .env files, database dumps, private keys, or service credentials.
 - Configure a restricted Mapbox token for browser-side map features.
 - For deployment, use HTTPS, set NODE_ENV=production, and configure the trusted proxy for your hosting platform.
-- Review and update dependencies before deployment. This project uses an older Express/Mongoose dependency set and has not undergone a production security audit.
+- The project still needs broader route/controller integration tests, CSRF protection, a dependency refresh, and a production security review. It uses an older Express/Mongoose dependency set and is not production-audited.
 
-## Roadmap Ideas
+## Possible Next Improvements
 
-- Add route and controller integration tests.
+- Add route-level integration tests for registration, authentication, campground CRUD, and reviews.
 - Introduce pagination and campground filtering.
 - Improve account recovery and profile management.
-- Add accessibility checks and a dependency/security review.
+- Add accessibility checks and upgrade dependencies with regression testing.
 
 ---
 
